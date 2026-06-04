@@ -1,0 +1,270 @@
+# Évaluation — Mini Blog Laravel / Blade — Partie 2
+
+**Module :** Développement Web avec Laravel
+**Niveau :** L3 — Informatique et Logiciels
+**Dépôt GitHub :** [Dr-Lab1/mini-blog-l3-il-part2](https://github.com/Dr-Lab1/mini-blog-l3-il-part2)
+
+---
+
+## Mise en place du projet
+
+Avant de commencer l'évaluation, effectuez les étapes suivantes dans l'ordre :
+
+```bash
+# 1. Cloner le dépôt GitHub
+git clone https://github.com/Dr-Lab1/mini-blog-l3-il-part2.git
+
+# 2. Se déplacer dans le répertoire du projet
+cd mini-blog-l3-il-part2
+
+# 3. Installer les dépendances PHP
+composer install
+
+# 4. Copier le fichier d'environnement
+cp .env.example .env
+
+# 5. Générer la clé de l'application
+php artisan key:generate
+
+# 6. Configurer la base de données dans le fichier .env
+# puis exécuter les migrations et les seeders
+php artisan migrate --seed
+
+# 7. Exécuter cette commande pour install Laravel Breeze
+composer require laravel/breeze --dev
+```
+
+> Assurez-vous d'avoir un **PHP 8+**, **Composer** et **Laravel** compatibles installés sur votre machine avant de commencer.
+
+---
+
+## Travail à réaliser
+
+> **Note préliminaire :** Créez vos propres relations Eloquent entre les modèles si vous les jugez nécessaires pour réaliser les tâches ci-dessous.
+
+---
+
+### Question 1 — Page d'accueil
+
+Dynamisez la page d'accueil en récupérant les données réelles depuis la base de données.
+
+**Tâches :**
+
+1. Afficher les **3 derniers articles** dans la section des articles mis en avant.
+
+   ```php
+   $articles = Post::limit(3)->orderByDesc('id')->get();
+   // Récupère les 3 derniers articles dans l'ordre décroissant
+   ```
+
+2. Afficher **5 catégories** dans la section des catégories.
+
+   ```php
+   $categories = Category::limit(5)->get();
+   // Récupère les 5 premières catégories dans l'ordre croissant
+   ```
+
+3. Afficher les **statistiques réelles** (nombre total d'articles, de catégories et de commentaires) dans la section des stats de la page d'accueil.
+
+**Questions :**
+
+1. Comment passe-t-on plusieurs variables à une vue depuis un contrôleur en une seule instruction ?
+   *Réponse : Pour transmettre plusieurs données simultanément, on peut utiliser la fonction `compact()` en lui passant les noms des variables sous forme de chaînes de caractères. Alternativement, il est possible d'envoyer un tableau associatif directement dans la fonction `view()`, où chaque clé deviendra le nom d'une variable accessible dans Blade.*
+2. Dans la vue Blade, comment affiche-t-on la valeur d'une variable avec protection contre les failles XSS ?
+   *Réponse : L'affichage sécurisé se fait via les doubles accolades `{{ $variable }}`. Laravel se charge alors d'échapper automatiquement le contenu (via `htmlspecialchars`), empêchant ainsi l'exécution de scripts malveillants injectés.*
+3. Qu'est-ce que la directive `@foreach` en Blade et comment l'utilise-t-on pour afficher une liste d'articles ?
+   *Réponse : Il s'agit d'une boucle de contrôle permettant de parcourir des données itérables. Pour lister des articles, on écrit `@foreach($articles as $article)` suivi du code HTML à répéter, puis on clôture par `@endforeach`.*
+
+---
+
+### Question 2 — Page Articles (publique)
+
+Dynamisez la page de liste des articles.
+
+**Tâches :**
+
+1. N'afficher que les **10 derniers articles** dans la liste.
+
+   ```php
+   $articles = Post::limit(10)->orderByDesc('id')->get();
+   ```
+
+2. Remplacer le texte statique *"50 articles publiés dans 5 catégories"* par les **chiffres réels** issus de la base de données.
+
+3. Afficher le **nombre total d'articles** et le **nombre total de catégories** dans la barre de statistiques de la page.
+
+4. Dynamiser la section d'affichage des **catégories dans la sidebar** ou le filtre de la page.
+
+**Questions :**
+
+1. Quelle est la différence entre `Post::all()` et `Post::limit(10)->orderByDesc('id')->get()` ? Quand préfère-t-on l'une ou l'autre ?
+   *Réponse : `Post::all()` extrait l'intégralité des lignes de la table, ce qui peut saturer la mémoire sur de gros volumes. La seconde méthode est une requête SQL ciblée qui ne récupère que les 10 enregistrements les plus récents. On privilégie cette dernière pour optimiser les performances et la rapidité de chargement.*
+2. Comment compte-t-on le nombre total d'enregistrements d'un modèle en Eloquent ?
+   *Réponse : La fonction `count()` appliquée sur le modèle (ex: `Post::count()`) permet d'obtenir ce chiffre via une requête SQL `COUNT(*)`.*
+3. Comment utilise-t-on `@forelse` en Blade et en quoi est-il plus pratique que `@foreach` lorsqu'une collection peut être vide ?
+   *Réponse : `@forelse` combine une boucle et un test de présence de données. Si la liste est vide, le bloc défini sous `@empty` s'affiche automatiquement. Cela évite d'écrire une condition `@if` manuelle pour vérifier si la collection contient des éléments.*
+
+---
+
+### Question 3 — Page Catégories (publique)
+
+Dynamisez la page des catégories.
+
+**Tâches :**
+
+1. Afficher **toutes les catégories** avec, pour chacune, son **nombre d'articles** associés.
+
+**Questions :**
+
+1. Comment définit-on une relation `hasMany` entre un modèle `Category` et un modèle `Post` en Eloquent ?
+   *Réponse : On déclare une méthode publique (souvent nommée `posts()`) dans le modèle `Category` qui retourne `$this->hasMany(Post::class)`.*
+2. Comment accède-t-on au nombre d'articles d'une catégorie dans une vue Blade — quelle est la différence entre `$category->posts->count()` et `$category->posts()->count()` ?
+   *Réponse : `$category->posts->count()` récupère d'abord tous les objets en mémoire avant de les dénombrer, ce qui est inefficace pour de grandes listes. `$category->posts()->count()` effectue le calcul directement au niveau de la base de données, ce qui est bien plus performant.*
+3. Qu'est-ce que le **chargement eager** (`with()`) et pourquoi est-il important pour éviter le problème des requêtes N+1 lors de l'affichage des catégories avec leur nombre d'articles ?
+   *Réponse : Le chargement "eager" (ou préchargement) permet de récupérer les modèles liés en une seule requête SQL additionnelle au lieu d'une requête par élément. Cela corrige le défaut "N+1" où le système exécuterait inutilement une multitude de petites requêtes SQL pour chaque ligne affichée.*
+
+---
+
+### Question 4 — Page À propos (publique)
+
+Dynamisez la page à propos.
+
+**Tâches :**
+
+1. Afficher les **statistiques réelles** (nombre total d'articles, de catégories, d'utilisateurs ou de commentaires) dans la section statistiques.
+
+2. Lister **tous les utilisateurs** dans la section équipe.
+
+   ```php
+   $users = User::all();
+   ```
+
+**Questions :**
+
+1. Le modèle `User` existe déjà par défaut dans Laravel — dans quel fichier se trouve-t-il et quels attributs contient-il par défaut ?
+   *Réponse : Il est localisé dans `app/Models/User.php`. Ses propriétés de base incluent généralement `name`, `email` et `password`.*
+2. Comment affiche-t-on conditionnellement un élément dans Blade — par exemple, n'afficher la liste des utilisateurs que si elle n'est pas vide ?
+   *Réponse : On utilise la directive `@if` associée à une méthode de vérification (ex: `@if($users->isNotEmpty())`).*
+3. Qu'est-ce que la directive `@empty` en Blade ?
+   *Réponse : C'est le bloc alternatif au sein d'une boucle `@forelse`. Il définit le contenu HTML à afficher dans le cas où la collection parcourue ne contient aucun élément.*
+
+---
+
+### Question 5 — Dashboard — Page Index
+
+Dynamisez la page principale du tableau de bord.
+
+**Tâches :**
+
+1. Afficher les **statistiques réelles** dans les 4 cartes de statistiques (nombre d'articles, commentaires, utilisateurs, catégories).
+
+2. Afficher les **7 derniers articles** dans le tableau de la section "Articles récents".
+
+**Questions :**
+
+1. Comment récupérer les 7 derniers articles insérés en base de données avec Eloquent ?
+   *Réponse : On peut utiliser `Post::latest()->take(7)->get()` pour obtenir les sept entrées les plus récentes triées par date de création.*
+2. Comment accède-t-on à une colonne spécifique d'un objet Eloquent dans une vue Blade — par exemple le titre d'un article ?
+   *Réponse : On utilise la notation fléchée sur l'objet de l'article : `{{ $article->title }}`.*
+3. Qu'est-ce que `$article->created_at` et comment le formater dans une vue Blade pour afficher une date lisible ?
+   *Réponse : Il s'agit d'un objet de type `Carbon` représentant la date d'insertion. On le formate avec des méthodes comme `->format('d/m/Y')` ou `->translatedFormat('d F Y')` pour une version textuelle.*
+
+---
+
+### Question 6 — Dashboard — Articles
+
+Dynamisez la page de gestion des articles dans le dashboard.
+
+**Tâches :**
+
+1. Afficher les **10 derniers articles** dans le tableau, avec pour chaque article : son titre, sa catégorie, son statut (publié ou brouillon), sa date de publication et son auteur.
+
+**Questions :**
+
+1. Comment récupérer les articles **avec leur catégorie associée** en une seule requête Eloquent (sans faire de requête supplémentaire pour chaque article) ?
+   *Réponse : Il faut utiliser la méthode `with('category')` lors de la construction de la requête Eloquent pour forcer le préchargement de la relation.*
+2. Comment affiche-t-on le nom de la catégorie d'un article dans Blade si la relation `belongsTo` est définie sur le modèle `Post` ?
+   *Réponse : On accède à la propriété de l'objet lié : `{{ $article->category->name }}`.*
+3. Qu'est-ce qu'un **accesseur** (`get...Attribute`) en Eloquent et dans quel cas pourrait-il être utile ici ?
+   *Réponse : C'est une méthode de modèle qui intercepte l'accès à un attribut pour le transformer. Par exemple, un accesseur peut convertir une date brute en un libellé de statut dynamique ("En ligne" ou "Hors ligne") directement au niveau du modèle.*
+
+---
+
+### Question 7 — Dashboard — Catégories, Commentaires & Utilisateurs
+
+Dynamisez les trois pages de gestion restantes du dashboard.
+
+**Tâches :**
+
+1. **Catégories** — Afficher toutes les catégories dans le tableau.
+2. **Commentaires** — Afficher tous les commentaires dans la liste, avec pour chacun : son auteur, le titre de l'article concerné et sa date.
+3. **Utilisateurs** — Afficher tous les utilisateurs dans le tableau.
+
+**Questions :**
+
+1. Comment définit-on une relation `belongsTo` entre un commentaire et un article en Eloquent ?
+   *Réponse : Dans le fichier `Comment.php`, on crée une fonction `post()` qui renvoie `$this->belongsTo(Post::class)`.*
+2. Dans la page des commentaires, comment affiche-t-on le titre de l'article auquel appartient un commentaire, en supposant que la relation est correctement définie ?
+   *Réponse : On utilise le chaînage d'objets : `{{ $comment->post->title }}`.*
+3. Quelle méthode Eloquent utilise-t-on pour récupérer **tous** les enregistrements d'une table sans condition ?
+   *Réponse : On fait appel à la méthode statique `all()` sur le modèle concerné (ex: `Category::all()`).*
+
+---
+
+## Structure de fichiers concernés
+
+Les fichiers que vous serez principalement amenés à modifier :
+
+```
+app/
+├── Models/
+│   ├── Post.php          ← Ajouter les relations si nécessaire
+│   ├── Category.php      ← Ajouter les relations si nécessaire
+│   ├── Comment.php       ← Ajouter les relations si nécessaire
+│   └── User.php          ← Modèle existant
+└── Http/
+    └── Controllers/
+        ├── MainController.php       ← Passer les données aux vues publiques
+        └── DashboardController.php  ← Passer les données aux vues du dashboard
+
+resources/views/
+├── public/
+│   ├── index.blade.php        ← Dynamiser
+│   ├── articles.blade.php     ← Dynamiser
+│   ├── categories.blade.php   ← Dynamiser
+│   └── about.blade.php        ← Dynamiser
+└── dashboard/
+    ├── index.blade.php        ← Dynamiser
+    ├── articles.blade.php     ← Dynamiser
+    ├── categories.blade.php   ← Dynamiser
+    ├── comments.blade.php     ← Dynamiser
+    └── users.blade.php        ← Dynamiser
+```
+
+---
+
+## Critères d'évaluation
+
+| Critère | Points |
+|---|---|
+| Page d'accueil dynamisée (articles, catégories, stats) | 1.5 pt |
+| Page articles dynamisée (liste, stats, catégories) | 1.5 pt |
+| Page catégories dynamisée (liste + nombre d'articles) | 1 pt |
+| Page à propos dynamisée (stats + utilisateurs) | 1 pt |
+| Dashboard — Index dynamisé (stats + 7 derniers articles) | 1.5 pt |
+| Dashboard — Articles dynamisé (10 derniers) | 1 pt |
+| Dashboard — Catégories, Commentaires, Utilisateurs dynamisés | 1 pt |
+| Réponses aux questions théoriques | 1.5 pt |
+| **Total** | **10 pts** |
+
+---
+
+## Consignes générales
+
+- Le travail est **individuel**.
+- Soumettez votre travail en poussant votre code sur un dépôt GitHub **personnel** et en partageant le lien.
+- Le dépôt doit contenir un fichier `.env.example` à jour mais **jamais** le fichier `.env` lui-même.
+- Toute ressemblance de code entre deux rendus entraînera un **zéro** pour les deux parties concernées.
+- Les réponses aux questions théoriques sont à rédiger directement dans ce fichier `README.md`, sous chaque question.
+
+**Bonne évaluation !**
